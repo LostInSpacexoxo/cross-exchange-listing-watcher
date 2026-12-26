@@ -52,3 +52,24 @@ export function market(exchange: Exchange, market: Instrument['market']) {
     };
   };
 }
+
+// Some catalogs are ordered by volume. Reject overlaps if ordering changes mid-poll.
+export async function collectPages<T>(
+  fetchPage: (offset: number, limit: number) => Promise<T[]>,
+  symbol: (row: T) => string | undefined,
+): Promise<T[]> {
+  const limit = 500;
+  const rows: T[] = [];
+  const seen = new Set<string>();
+  for (let page = 0; page < 100; page++) {
+    const batch = await fetchPage(rows.length, limit);
+    for (const row of batch) {
+      const key = symbol(row);
+      if (!key || seen.has(key)) throw new Error('Missing or repeated symbol during pagination');
+      seen.add(key);
+      rows.push(row);
+    }
+    if (batch.length < limit) return rows;
+  }
+  throw new Error('Catalog pagination limit exceeded');
+}

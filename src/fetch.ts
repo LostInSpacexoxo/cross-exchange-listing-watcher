@@ -1,4 +1,4 @@
-import { createSnapshot, exchangeIds, exchanges, type Exchange, type Instrument } from './catalog.js';
+import { createSnapshot, exchangeIds, exchanges, type Exchange, type Instrument, type Snapshot } from './catalog.js';
 import { binance } from './adapters/binance.js';
 import { bitget } from './adapters/bitget.js';
 import { bybit } from './adapters/bybit.js';
@@ -20,7 +20,7 @@ export function selectExchanges(ids: readonly string[]): Exchange[] {
   }).sort();
 }
 
-export async function fetchCatalog(ids: readonly Exchange[] = exchangeIds): Promise<Instrument[]> {
+export async function captureSnapshot(ids: readonly Exchange[] = exchangeIds): Promise<Snapshot> {
   const groups = await Promise.all(selectExchanges(ids).map(async id => {
     try {
       const rows = await adapters[id]();
@@ -33,9 +33,9 @@ export async function fetchCatalog(ids: readonly Exchange[] = exchangeIds): Prom
       throw new Error(`${id}: ${detail}`, { cause });
     }
   }));
-  return createSnapshot(groups.flat()).instruments;
+  return createSnapshot(groups.flat());
 }
 
-export async function captureSnapshot(ids?: readonly Exchange[]) {
-  return createSnapshot(await fetchCatalog(ids));
+export async function fetchCatalog(ids?: readonly Exchange[]): Promise<Instrument[]> {
+  return (await captureSnapshot(ids)).instruments;
 }

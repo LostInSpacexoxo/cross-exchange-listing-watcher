@@ -14,7 +14,7 @@ export async function binance() {
       lot: i.filters.find(f => f.filterType === 'LOT_SIZE')?.stepSize,
       minimum: i.filters.find(f => f.filterType === 'NOTIONAL' || f.filterType === 'MIN_NOTIONAL')?.minNotional,
     })),
-    ...contracts.symbols.filter(i => i.contractType === 'PERPETUAL').map(i => perp({
+    ...contracts.symbols.filter(i => i.contractType.endsWith('PERPETUAL')).map(i => perp({
       symbol: i.symbol, base: i.baseAsset, quote: i.quoteAsset, status: i.status,
       tick: i.filters.find(f => f.filterType === 'PRICE_FILTER')?.tickSize,
       lot: i.filters.find(f => f.filterType === 'LOT_SIZE')?.stepSize,

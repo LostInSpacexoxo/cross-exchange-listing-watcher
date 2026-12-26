@@ -30,7 +30,7 @@ function mockExchanges() {
     id: 'BTC_USDT', base: 'BTC', quote: 'USDT', trade_status: 'tradable',
     precision: 1, amount_precision: 3, min_quote_amount: '5',
   }]);
-  gate.get('/api/v4/futures/usdt/contracts').reply(200, [{
+  gate.get('/api/v4/futures/usdt/contracts').query({ offset: 0, limit: 500 }).reply(200, [{
     name: 'BTC_USDT', in_delisting: true, order_price_round: '0.10', quanto_multiplier: '0.001',
   }]);
 
@@ -45,9 +45,10 @@ function mockExchanges() {
   });
 
   nock('https://api.coinbase.com').matchHeader('user-agent', /^cbnode\//)
-    .get('/api/v3/brokerage/market/products').query({ product_type: 'SPOT', get_all_products: true })
-    .reply(200, { products: [{ product_id: 'BTC-USD', base_currency_id: 'BTC', quote_currency_id: 'USD',
-      status: 'online', price_increment: '0.1', base_increment: '0.001', quote_min_size: '5' }] });
+    .get('/api/v3/brokerage/market/products').query({ product_type: 'SPOT', offset: 0, limit: 500 })
+    .reply(200, { products: [{ product_type: 'SPOT', product_id: 'BTC-USD', base_currency_id: 'BTC', quote_currency_id: 'USD',
+      status: 'online', price_increment: '0.1', base_increment: '0.001', quote_min_size: '5' },
+      { product_type: 'FUTURE', product_id: 'ignored' }] });
   nock('https://drb.coinbase.com').matchHeader('user-agent', /^cbnode\//).post('/api/v2', {
     jsonrpc: '2.0', method: 'public/get_instruments', id: 1, params: { currency: 'any', kind: 'future' },
   }).reply(200, { jsonrpc: '2.0', id: 1, result: [
@@ -190,4 +191,18 @@ test('rejects unknown exchanges, failed requests and empty markets', async () =>
   nock('https://api.bybit.com').get('/v5/market/instruments-info?category=spot')
     .reply(200, { retCode: 10006 });
   await assert.rejects(fetchCatalog(['bybit']), /10006/);
+});
+
+test('Gate futures follows offsets, rejecting overlap rather than saving a partial catalog', async () => {
+  const rows = Array.from({ length: 500 }, (_, n) => ({ name: 'X' + n + '_USDT', order_price_round: '1' }));
+  for (const overlap of [false, true]) {
+    const gate = nock('https://api.gateio.ws').matchHeader('x-gate-channel-id', 'gateapinode');
+    gate.get('/api/v4/spot/currency_pairs').reply(200, [{ id: 'BTC_USDT', base: 'BTC', quote: 'USDT' }]);
+    const path = '/api/v4/futures/usdt/contracts';
+    gate.get(path).query({ offset: 0, limit: 500 }).reply(200, rows);
+    gate.get(path).query({ offset: 500, limit: 500 }).reply(200, overlap ? [rows[0]] : [{ name: 'ETH_USDT' }]);
+    if (overlap) await assert.rejects(fetchCatalog(['gateio']), /repeated symbol/);
+    else assert.equal((await fetchCatalog(['gateio'])).length, 502);
+    gate.done();
+  }
 });

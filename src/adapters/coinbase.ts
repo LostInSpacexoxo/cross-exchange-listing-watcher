@@ -1,15 +1,19 @@
-import { market, network } from './common.js';
+import { collectPages, market, network } from './common.js';
 
 export async function coinbase() {
   const { CBAdvancedTradeClient, CBAdvancedTradeGlobalClient } = await import('coinbase-api');
+  const client = new CBAdvancedTradeClient({}, network);
   const [pairs, futures] = await Promise.all([
-    new CBAdvancedTradeClient({}, network).getPublicProducts({ product_type: 'SPOT', get_all_products: true }),
+    collectPages(async (offset, limit) => {
+      const page = await client.getPublicProducts({ product_type: 'SPOT', offset, limit });
+      return page.products;
+    }, i => i.product_id),
     new CBAdvancedTradeGlobalClient({}, network).getInstruments({ currency: 'any', kind: 'future' }),
   ]);
   const spot = market('coinbase', 'spot');
   const perp = market('coinbase', 'perp');
   return [
-    ...pairs.products.map(i => spot({
+    ...pairs.filter(i => i.product_type === 'SPOT').map(i => spot({
       symbol: i.product_id, base: i.base_currency_id, quote: i.quote_currency_id,
       status: i.trading_disabled || i.is_disabled ? 'halt' : i.cancel_only ? 'cancel_only'
         : i.post_only ? 'post_only' : i.limit_only ? 'limit_only' : i.status,

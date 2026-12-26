@@ -1,10 +1,11 @@
-import { market, network, step } from './common.js';
+import { collectPages, market, network, step } from './common.js';
 
 export async function gateio() {
   const { RestClient } = await import('gateio-api');
   const client = new RestClient({}, network);
   const [pairs, contracts] = await Promise.all([
-    client.getSpotCurrencyPairs(), client.getFuturesContracts({ settle: 'usdt' }),
+    client.getSpotCurrencyPairs(),
+    collectPages((offset, limit) => client.getFuturesContracts({ settle: 'usdt', offset, limit }), i => i.name),
   ]);
   const spot = market('gateio', 'spot');
   const perp = market('gateio', 'perp');
