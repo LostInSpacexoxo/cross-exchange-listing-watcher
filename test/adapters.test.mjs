@@ -30,7 +30,7 @@ function mockExchanges() {
     id: 'BTC_USDT', base: 'BTC', quote: 'USDT', trade_status: 'tradable',
     precision: 1, amount_precision: 3, min_quote_amount: '5',
   }]);
-  gate.get('/api/v4/futures/usdt/contracts').query({ offset: 0, limit: 500 }).reply(200, [{
+  gate.get('/api/v4/futures/usdt/contracts').query({ offset: 0, limit: 100 }).reply(200, [{
     name: 'BTC_USDT', in_delisting: true, order_price_round: '0.10', quanto_multiplier: '0.001',
   }]);
 
@@ -77,7 +77,7 @@ function mockExchanges() {
         contractValueTradePrecision: 3, contractSize: 1 }, { symbol: 'FI_XBTUSD_260626' },
     ] });
 
-  nock('https://api-aws.huobi.pro').get('/v1/settings/common/market-symbols?symbols=NA')
+  nock('https://api-aws.huobi.pro').get('/v1/settings/common/market-symbols')
     .reply(200, { status: 'ok', data: [
       { symbol: 'btcusdt', bc: 'btc', qc: 'usdt', pp: 1, ap: 3, minov: 5, state: 'online' },
     ] });
@@ -194,15 +194,15 @@ test('rejects unknown exchanges, failed requests and empty markets', async () =>
 });
 
 test('Gate futures follows offsets, rejecting overlap rather than saving a partial catalog', async () => {
-  const rows = Array.from({ length: 500 }, (_, n) => ({ name: 'X' + n + '_USDT', order_price_round: '1' }));
+  const rows = Array.from({ length: 100 }, (_, n) => ({ name: 'X' + n + '_USDT', order_price_round: '1' }));
   for (const overlap of [false, true]) {
     const gate = nock('https://api.gateio.ws').matchHeader('x-gate-channel-id', 'gateapinode');
     gate.get('/api/v4/spot/currency_pairs').reply(200, [{ id: 'BTC_USDT', base: 'BTC', quote: 'USDT' }]);
     const path = '/api/v4/futures/usdt/contracts';
-    gate.get(path).query({ offset: 0, limit: 500 }).reply(200, rows);
-    gate.get(path).query({ offset: 500, limit: 500 }).reply(200, overlap ? [rows[0]] : [{ name: 'ETH_USDT' }]);
+    gate.get(path).query({ offset: 0, limit: 100 }).reply(200, rows);
+    gate.get(path).query({ offset: 100, limit: 100 }).reply(200, overlap ? [rows[0]] : [{ name: 'ETH_USDT' }]);
     if (overlap) await assert.rejects(fetchCatalog(['gateio']), /repeated symbol/);
-    else assert.equal((await fetchCatalog(['gateio'])).length, 502);
+    else assert.equal((await fetchCatalog(['gateio'])).length, 102);
     gate.done();
   }
 });

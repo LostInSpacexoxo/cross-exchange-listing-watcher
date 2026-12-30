@@ -3,7 +3,7 @@ import { market, network, step } from './common.js';
 export async function htx() {
   const { SpotClient, FuturesClient } = await import('@siebly/htx-api');
   const [pairs, swaps] = await Promise.all([
-    new SpotClient({}, network).getMarketSymbolsSettings({ symbols: 'NA' }),
+    new SpotClient({}, network).getMarketSymbolsSettings(),
     new FuturesClient({}, network).getLinearSwapContractInfo(),
   ]);
   const spot = market('htx', 'spot');

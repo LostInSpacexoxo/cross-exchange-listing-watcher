@@ -7,6 +7,12 @@ npm install github:LostInSpacexoxo/cross-exchange-listing-watcher
 npx listing-watcher exchanges
 ```
 
+Or run it once without installing:
+
+```sh
+npx github:LostInSpacexoxo/cross-exchange-listing-watcher snapshot --exchanges gateio,htx,kraken --out before.json
+```
+
 The ESM library and CLI take keyless snapshots of public spot and perpetual instruments. Compare snapshots to find listings, removals, trading status transitions and changes in price ticks, order quantity steps, minimum notionals and contract sizes. No credentials, account access, orders or telemetry.
 
 To run from a source checkout, use `npm install` and `node dist/cli.js --help`. The prepare script builds TypeScript for source and GitHub installs. Once version 0.1.0 is on the npm registry, the equivalent registry commands are
@@ -25,6 +31,32 @@ npx listing-watcher snapshot --exchanges binance,kraken --out after.json
 npx listing-watcher diff before.json after.json
 npx listing-watcher diff before.json after.json --json
 npx listing-watcher diff before.json after.json --ndjson --exit-on-change
+```
+
+Real output from a live keyless run on 30 Dec 2026 (13:24 UTC):
+
+```text
+$ npx listing-watcher snapshot --exchanges gateio,htx,kraken --out before.json
+Saved 7409 instruments to before.json
+$ npx listing-watcher watch --baseline before.json --exit-on-change
+No changes
+$ npx listing-watcher snapshot --dir catalogs
+Saved 23362 instruments to catalogs/catalog-2026-12-30T13-24-35.731Z.json
+```
+
+Per-venue counts from the same day's live test (`RUN_LIVE_TESTS=1 npm run test:live`):
+
+```text
+binance 3776 spot 979 perp
+bitget 3631 spot 982 perp
+bybit 489 spot 901 perp
+coinbase 905 spot 162 perp
+gateio 2095 spot 1028 perp
+htx 2216 spot 441 perp
+hyperliquid 363 spot 235 perp
+kraken 1441 spot 188 perp
+kucoin 970 spot 730 perp
+okx 1259 spot 571 perp
 ```
 
 `diff` reads local files only. Here is actual CLI output from a controlled offline example, with a simulated tick change on one symbol. To reproduce it, generate the two example files in an empty directory with the package installed.

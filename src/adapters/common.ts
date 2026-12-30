@@ -57,8 +57,8 @@ export function market(exchange: Exchange, market: Instrument['market']) {
 export async function collectPages<T>(
   fetchPage: (offset: number, limit: number) => Promise<T[]>,
   symbol: (row: T) => string | undefined,
+  limit = 500,
 ): Promise<T[]> {
-  const limit = 500;
   const rows: T[] = [];
   const seen = new Set<string>();
   for (let page = 0; page < 100; page++) {

@@ -5,7 +5,7 @@ export async function gateio() {
   const client = new RestClient({}, network);
   const [pairs, contracts] = await Promise.all([
     client.getSpotCurrencyPairs(),
-    collectPages((offset, limit) => client.getFuturesContracts({ settle: 'usdt', offset, limit }), i => i.name),
+    collectPages((offset, limit) => client.getFuturesContracts({ settle: 'usdt', offset, limit }), i => i.name, 100),
   ]);
   const spot = market('gateio', 'spot');
   const perp = market('gateio', 'perp');
